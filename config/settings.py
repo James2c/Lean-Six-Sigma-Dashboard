@@ -45,6 +45,7 @@ INSTALLED_APPS = [
     'quality',
     'risk',
     'fmea',
+    'control',
     'performance',
     'finance',
     'reports',

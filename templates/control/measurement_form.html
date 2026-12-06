@@ -1,0 +1,110 @@
+
+{% extends "base.html" %}
+
+{% if measurement %}
+    Edit Measurement
+{% else %}
+    Record Measurement
+{% endif %}
+
+{% block page_title %}
+    Record Measurement
+{% endblock %}
+
+{% block breadcrumb %}
+    Home / Projects / {{ project.name }} / Control Plans /
+    {{ control_plan.process_step }} / Record Measurement
+{% endblock %}
+
+{% block content %}
+
+<div class="container-fluid">
+
+    <div class="content-card p-4 mb-4">
+
+        <h5 class="mb-1">Record Process Measurement</h5>
+
+        <p class="text-muted mb-0">
+            Record an inspection result for
+            <strong>{{ control_plan.process_step }}</strong>
+            — {{ control_plan.characteristic }}.
+        </p>
+
+    </div>
+
+    <div class="content-card">
+
+        <div class="content-card-header">
+            <h5 class="mb-0">Measurement Details</h5>
+        </div>
+
+        <div class="p-4">
+
+            <form method="POST">
+
+                {% csrf_token %}
+
+                {% if form.non_field_errors %}
+                    <div class="alert alert-danger">
+                        {{ form.non_field_errors }}
+                    </div>
+                {% endif %}
+
+                <div class="row g-3">
+
+                    {% for field in form %}
+
+                        <div class="{% if field.name == 'notes' %}col-12{% else %}col-md-6{% endif %}">
+
+                            <label for="{{ field.id_for_label }}"
+                                   class="form-label">
+                                {{ field.label }}
+                            </label>
+
+                            {{ field }}
+
+                            {% if field.help_text %}
+                                <div class="form-text">
+                                    {{ field.help_text }}
+                                </div>
+                            {% endif %}
+
+                            {% for error in field.errors %}
+                                <div class="text-danger small mt-1">
+                                    {{ error }}
+                                </div>
+                            {% endfor %}
+
+                        </div>
+
+                    {% endfor %}
+
+                </div>
+
+                <div class="d-flex justify-content-end gap-2 mt-4">
+
+                    <a href="{% url 'control:control_plan_detail' project.id control_plan.id %}"
+                       class="btn btn-outline-secondary">
+                        Cancel
+                    </a>
+
+                    <button type="submit" class="btn btn-primary">
+                        <i class="bi bi-save me-1"></i>
+                        {% if measurement %}
+                            Save Changes
+                        {% else %}
+                            Save Measurement
+                        {% endif %}
+                    </button>
+
+                </div>
+
+            </form>
+
+        </div>
+
+    </div>
+
+</div>
+
+{% endblock %}

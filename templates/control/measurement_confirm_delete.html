@@ -1,0 +1,87 @@
+
+{% extends "base.html" %}
+
+{% block title %}Delete Measurement | SigmaFlow{% endblock %}
+
+{% block page_title %}Delete Measurement{% endblock %}
+
+{% block breadcrumb %}
+Home / Projects / {{ project.name }} / Control Plans / {{ control_plan.process_step }} / Delete Measurement
+{% endblock %}
+
+{% block content %}
+
+<div class="row justify-content-center">
+
+    <div class="col-lg-7">
+
+        <div class="content-card">
+
+            <div class="content-card-header">
+                <h5 class="mb-0">
+                    <i class="bi bi-exclamation-triangle text-danger me-2"></i>
+                    Confirm Measurement Deletion
+                </h5>
+            </div>
+
+            <div class="p-4">
+
+                <p>
+                    Are you sure you want to permanently delete this measurement?
+                </p>
+
+                <div class="alert alert-warning">
+                    <strong>Measurement details</strong>
+
+                    <hr>
+
+                    <div class="mb-2">
+                        <strong>Date Recorded:</strong>
+                        {{ measurement.recorded_at|date:"M d, Y H:i" }}
+                    </div>
+
+                    <div class="mb-2">
+                        <strong>Sample Size:</strong>
+                        {{ measurement.sample_size }}
+                    </div>
+
+                    <div class="mb-2">
+                        <strong>Defect Count:</strong>
+                        {{ measurement.defect_count }}
+                    </div>
+
+                    <div>
+                        <strong>Recorded By:</strong>
+                        {{ measurement.recorded_by|default:"Not specified" }}
+                    </div>
+                </div>
+
+                <p class="text-muted small">
+                    Deleting this measurement will also affect the P Chart,
+                    control limits, control status, and performance statistics.
+                </p>
+
+                <form method="POST">
+                    {% csrf_token %}
+
+                    <button type="submit" class="btn btn-danger">
+                        <i class="bi bi-trash me-1"></i>
+                        Delete Measurement
+                    </button>
+
+                    <a href="{% url 'control:control_plan_detail' project.id control_plan.id %}"
+                       class="btn btn-outline-secondary ms-2">
+                        Cancel
+                    </a>
+
+                </form>
+
+            </div>
+
+        </div>
+
+    </div>
+
+</div>
+
+{% endblock %}

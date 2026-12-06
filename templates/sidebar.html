@@ -56,6 +56,12 @@
             <span>Performance</span>
         </a>
 
+        <a href="{% url 'control:control_project_list' %}"
+        class="sidebar-link {% if request.resolver_match.app_name == 'control' %}active{% endif %}">
+            <i class="bi bi-clipboard-data"></i>
+            <span>Control Plans</span>
+        </a>
+
         <div class="nav-section-title mt-4">
             BUSINESS
         </div>

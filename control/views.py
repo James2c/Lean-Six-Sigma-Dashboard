@@ -1,0 +1,375 @@
+from django.shortcuts import render, get_object_or_404, redirect
+from .forms import ControlPlanForm, ProcessMeasurementForm
+from projects.models import Project
+from .models import ControlPlan, ProcessMeasurement
+
+
+def control_project_list(request):
+
+    projects = Project.objects.all()
+
+    context = {
+        'projects': projects,
+    }
+
+    return render(
+        request,
+        'control/control_project_list.html',
+        context
+    )
+
+
+def control_dashboard(request, project_id):
+
+    project = get_object_or_404(Project, id=project_id)
+
+    control_plans = ControlPlan.objects.filter(
+        project=project
+    )
+
+    context = {
+        'project': project,
+        'control_plans': control_plans,
+
+        'total_control_plans': control_plans.count(),
+
+        'active_control_plans': control_plans.filter(
+            status='Active'
+        ).count(),
+
+        'inactive_control_plans': control_plans.filter(
+            status='Inactive'
+        ).count(),
+    }
+
+    return render(
+        request,
+        'control/control_dashboard.html',
+        context
+    )
+
+
+def control_plan_create(request, project_id):
+
+    project = get_object_or_404(Project, id=project_id)
+
+    if request.method == 'POST':
+        form = ControlPlanForm(request.POST)
+
+        if form.is_valid():
+            control_plan = form.save(commit=False)
+            control_plan.project = project
+            control_plan.save()
+
+            return redirect(
+                'control:control_dashboard',
+                project_id=project.id
+            )
+
+    else:
+        form = ControlPlanForm()
+
+    context = {
+        'project': project,
+        'form': form,
+    }
+
+    return render(
+        request,
+        'control/control_plan_form.html',
+        context
+    )
+
+
+def control_plan_detail(request, project_id, plan_id):
+
+    project = get_object_or_404(Project, id=project_id)
+
+    control_plan = get_object_or_404(
+        ControlPlan,
+        id=plan_id,
+        project=project
+    )
+
+    measurements = control_plan.measurements.all()
+
+    total_measurements = measurements.count()
+
+    latest_measurement = measurements.last()
+
+    out_of_control_measurements = sum(
+        1
+        for measurement in measurements
+        if (
+            control_plan.chart_type == 'P'
+            and measurement.p_chart_status != 'In Control'
+        )
+    )
+
+    out_of_control_percentage = (
+        (out_of_control_measurements / total_measurements) * 100
+        if total_measurements > 0
+        else 0
+    )
+
+    total_sample_size = sum(
+        measurement.sample_size
+        for measurement in measurements
+    )
+
+    total_defect_count = sum(
+        measurement.defect_count
+        for measurement in measurements
+    )
+
+    overall_defective_proportion = (
+        total_defect_count / total_sample_size
+        if total_sample_size > 0
+        else 0
+    )
+
+    overall_defective_percentage = (
+        overall_defective_proportion * 100
+    )
+
+    p_chart_data = []
+
+    if control_plan.chart_type == 'P':
+
+        for measurement in measurements:
+
+            p_chart_data.append({
+                'label': measurement.recorded_at.strftime('%b %d, %Y %H:%M'),
+                'proportion': measurement.defective_proportion,
+                'ucl': measurement.p_chart_ucl,
+                'lcl': measurement.p_chart_lcl,
+                'cl': overall_defective_proportion,
+            })
+
+    context = {
+        'project': project,
+        'control_plan': control_plan,
+        'measurements': measurements,
+        'total_measurements': total_measurements,
+        'latest_measurement': latest_measurement,
+        'latest_inspection': latest_measurement.recorded_at if latest_measurement else None,
+        'total_sample_size': total_sample_size,
+        'total_defect_count': total_defect_count,
+        'overall_defective_proportion': overall_defective_proportion,
+        'overall_defective_percentage': overall_defective_percentage,
+        'out_of_control_measurements': out_of_control_measurements,
+        'out_of_control_percentage': out_of_control_percentage,
+        'p_chart_data': p_chart_data,
+    }
+
+    return render(
+        request,
+        'control/control_plan_detail.html',
+        context
+    )
+
+
+def control_plan_edit(request, project_id, plan_id):
+
+    project = get_object_or_404(Project, id=project_id)
+
+    control_plan = get_object_or_404(
+        ControlPlan,
+        id=plan_id,
+        project=project
+    )
+
+    if request.method == 'POST':
+        form = ControlPlanForm(
+            request.POST,
+            instance=control_plan
+        )
+
+        if form.is_valid():
+            form.save()
+
+            return redirect(
+                'control:control_plan_detail',
+                project_id=project.id,
+                plan_id=control_plan.id
+            )
+
+    else:
+        form = ControlPlanForm(instance=control_plan)
+
+    context = {
+        'project': project,
+        'control_plan': control_plan,
+        'form': form,
+    }
+
+    return render(
+        request,
+        'control/control_plan_form.html',
+        context
+    )
+
+
+def control_plan_delete(request, project_id, plan_id):
+
+    project = get_object_or_404(Project, id=project_id)
+
+    control_plan = get_object_or_404(
+        ControlPlan,
+        id=plan_id,
+        project=project
+    )
+
+    if request.method == 'POST':
+        control_plan.delete()
+
+        return redirect(
+            'control:control_dashboard',
+            project_id=project.id
+        )
+
+    context = {
+        'project': project,
+        'control_plan': control_plan,
+    }
+
+    return render(
+        request,
+        'control/control_plan_confirm_delete.html',
+        context
+    )
+
+
+def measurement_create(request, project_id, plan_id):
+
+    project = get_object_or_404(Project, id=project_id)
+
+    control_plan = get_object_or_404(
+        ControlPlan,
+        id=plan_id,
+        project=project
+    )
+
+    if request.method == 'POST':
+        form = ProcessMeasurementForm(
+            request.POST,
+            control_plan=control_plan
+        )
+
+        if form.is_valid():
+            measurement = form.save(commit=False)
+            measurement.control_plan = control_plan
+            measurement.save()
+
+            return redirect(
+                'control:control_plan_detail',
+                project_id=project.id,
+                plan_id=control_plan.id
+            )
+
+    else:
+        form = ProcessMeasurementForm(
+            control_plan=control_plan
+        )
+
+    context = {
+        'project': project,
+        'control_plan': control_plan,
+        'form': form,
+    }
+
+    return render(
+        request,
+        'control/measurement_form.html',
+        context
+    )
+
+
+def measurement_edit(request, project_id, plan_id, measurement_id):
+
+    project = get_object_or_404(Project, id=project_id)
+
+    control_plan = get_object_or_404(
+        ControlPlan,
+        id=plan_id,
+        project=project
+    )
+
+    measurement = get_object_or_404(
+        ProcessMeasurement,
+        id=measurement_id,
+        control_plan=control_plan
+    )
+
+    if request.method == 'POST':
+        form = ProcessMeasurementForm(
+            request.POST,
+            instance=measurement,
+            control_plan=control_plan
+        )
+
+        if form.is_valid():
+            form.save()
+
+            return redirect(
+                'control:control_plan_detail',
+                project_id=project.id,
+                plan_id=control_plan.id
+            )
+
+    else:
+        form = ProcessMeasurementForm(
+            instance=measurement,
+            control_plan=control_plan
+        )
+
+    context = {
+        'project': project,
+        'control_plan': control_plan,
+        'measurement': measurement,
+        'form': form,
+    }
+
+    return render(
+        request,
+        'control/measurement_form.html',
+        context
+    )
+
+
+def measurement_delete(request, project_id, plan_id, measurement_id):
+
+    project = get_object_or_404(Project, id=project_id)
+
+    control_plan = get_object_or_404(
+        ControlPlan,
+        id=plan_id,
+        project=project
+    )
+
+    measurement = get_object_or_404(
+        ProcessMeasurement,
+        id=measurement_id,
+        control_plan=control_plan
+    )
+
+    if request.method == 'POST':
+        measurement.delete()
+
+        return redirect(
+            'control:control_plan_detail',
+            project_id=project.id,
+            plan_id=control_plan.id
+        )
+
+    context = {
+        'project': project,
+        'control_plan': control_plan,
+        'measurement': measurement,
+    }
+
+    return render(
+        request,
+        'control/measurement_confirm_delete.html',
+        context
+    )

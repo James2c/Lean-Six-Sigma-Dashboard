@@ -48,6 +48,12 @@
             FMEA
         </a>
 
+        <a href="{% url 'control:control_dashboard' project.id %}"
+        class="btn btn-outline-primary">
+            <i class="bi bi-clipboard-data me-1"></i>
+            Control Plans
+        </a>
+
         <a href="{% url 'project_edit' project.id %}"
         class="btn btn-primary">
             <i class="bi bi-pencil me-1"></i>

@@ -1,0 +1,163 @@
+{% extends "base.html" %}
+
+{% block title %}Control Dashboard | SigmaFlow{% endblock %}
+
+{% block page_title %}
+    Control Dashboard
+{% endblock %}
+
+{% block breadcrumb %}
+    Home / Projects / {{ project.name }} / Control Plans
+{% endblock %}
+
+{% block content %}
+
+<div class="container-fluid">
+
+    <div class="content-card p-4">
+
+        <div class="d-flex justify-content-between align-items-center flex-wrap gap-3">
+
+            <div>
+                <h5>Control Plans & Statistical Process Control</h5>
+
+                <p class="text-muted mb-0">
+                    Monitor process performance, maintain improvements,
+                    and ensure ongoing process stability for
+                    <strong>{{ project.name }}</strong>.
+                </p>
+            </div>
+
+            <a href="{% url 'control:control_plan_create' project.id %}"
+            class="btn btn-primary">
+                <i class="bi bi-plus-circle me-1"></i>
+                Add Control Plan
+            </a>
+
+        </div>
+
+    </div>
+
+
+    <!-- Control Plan Summary -->
+    <div class="row g-3 mt-2 mb-4">
+
+        <div class="col-md-4">
+            <div class="kpi-card">
+                <div class="detail-label">Total Control Plans</div>
+                <div class="detail-value">
+                    {{ total_control_plans }}
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-4">
+            <div class="kpi-card">
+                <div class="detail-label">Active Controls</div>
+                <div class="detail-value text-success">
+                    {{ active_control_plans }}
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-4">
+            <div class="kpi-card">
+                <div class="detail-label">Inactive Controls</div>
+                <div class="detail-value text-secondary">
+                    {{ inactive_control_plans }}
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- Control Plans Table -->
+    <div class="content-card mt-4">
+
+        <div class="content-card-header d-flex justify-content-between align-items-center">
+            <h5 class="mb-0">Control Plans</h5>
+
+            <span class="badge bg-primary">
+                {{ total_control_plans }}
+            </span>
+        </div>
+
+        <div class="table-responsive">
+
+            <table class="table table-hover align-middle mb-0">
+
+                <thead>
+                    <tr>
+                        <th>Process Step</th>
+                        <th>Characteristic</th>
+                        <th>Chart Type</th>
+                        <th>Inspection Frequency</th>
+                        <th>Responsible Person</th>
+                        <th>Status</th>
+                    </tr>
+                </thead>
+
+                <tbody>
+
+                    {% for plan in control_plans %}
+
+                        <tr>
+                            <td class="fw-semibold">
+                                <a href="{% url 'control:control_plan_detail' project.id plan.id %}"
+                                class="text-decoration-none">
+                                    {{ plan.process_step }}
+                                </a>
+                            </td>
+
+                            <td>
+                                {{ plan.characteristic }}
+                            </td>
+
+                            <td>
+                                {{ plan.get_chart_type_display }}
+                            </td>
+
+                            <td>
+                                {{ plan.inspection_frequency }}
+                            </td>
+
+                            <td>
+                                {{ plan.responsible_person|default:"Not assigned" }}
+                            </td>
+
+                            <td>
+                                {% if plan.status == 'Active' %}
+                                    <span class="badge bg-success">Active</span>
+                                {% else %}
+                                    <span class="badge bg-secondary">Inactive</span>
+                                {% endif %}
+                            </td>
+                        </tr>
+
+                    {% empty %}
+
+                        <tr>
+                            <td colspan="6" class="text-center py-5">
+
+                                <i class="bi bi-clipboard-data fs-1 text-muted"></i>
+
+                                <p class="text-muted mt-3 mb-0">
+                                    No Control Plans have been created for this project yet.
+                                </p>
+
+                            </td>
+                        </tr>
+
+                    {% endfor %}
+
+                </tbody>
+
+            </table>
+
+        </div>
+
+    </div>
+
+</div>
+
+{% endblock %}

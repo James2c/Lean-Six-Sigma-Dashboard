@@ -1,0 +1,667 @@
+
+{% extends "base.html" %}
+
+{% block title %}{{ control_plan.process_step }} | SigmaFlow{% endblock %}
+
+{% block page_title %}
+    Control Plan Details
+{% endblock %}
+
+{% block breadcrumb %}
+    Home / Projects / {{ project.name }} / Control Plans / {{ control_plan.process_step }}
+{% endblock %}
+
+{% block content %}
+
+<div class="container-fluid">
+
+    <!-- Page Header -->
+    <div class="content-card p-4 mb-4">
+
+        <div class="d-flex justify-content-between align-items-center flex-wrap gap-3">
+
+            <div>
+                <h5 class="mb-1">{{ control_plan.process_step }}</h5>
+
+                <p class="text-muted mb-0">
+                    {{ control_plan.characteristic }}
+                </p>
+            </div>
+
+            <div class="d-flex gap-2 flex-wrap">
+
+                <a href="{% url 'control:measurement_create' project.id control_plan.id %}"
+                class="btn btn-success">
+                    <i class="bi bi-plus-circle me-1"></i>
+                    Record Measurement
+                </a>
+
+                <a href="{% url 'control:control_plan_edit' project.id control_plan.id %}"
+                class="btn btn-primary">
+                    <i class="bi bi-pencil me-1"></i>
+                    Edit Control Plan
+                </a>
+
+                <a href="{% url 'control:control_plan_delete' project.id control_plan.id %}"
+                class="btn btn-outline-danger">
+                    <i class="bi bi-trash me-1"></i>
+                    Delete
+                </a>
+
+                <a href="{% url 'control:control_dashboard' project.id %}"
+                class="btn btn-outline-secondary">
+                    <i class="bi bi-arrow-left me-1"></i>
+                    Back to Control Plans
+                </a>
+
+            </div>
+
+        </div>
+
+    </div>
+
+    <!-- Control Plan Overview -->
+    <div class="content-card mb-4">
+
+        <div class="content-card-header">
+            <h5 class="mb-0">Control Plan Overview</h5>
+        </div>
+
+        <div class="p-4">
+
+            <div class="row g-4">
+
+                <div class="col-md-6">
+                    <div class="detail-label">Process Step</div>
+                    <div class="detail-value">{{ control_plan.process_step }}</div>
+                </div>
+
+                <div class="col-md-6">
+                    <div class="detail-label">Characteristic</div>
+                    <div class="detail-value">{{ control_plan.characteristic }}</div>
+                </div>
+
+                <div class="col-md-6">
+                    <div class="detail-label">Specification</div>
+                    <div class="detail-value">{{ control_plan.specification|default:"Not specified" }}</div>
+                </div>
+
+                <div class="col-md-6">
+                    <div class="detail-label">Inspection Frequency</div>
+                    <div class="detail-value">{{ control_plan.inspection_frequency }}</div>
+                </div>
+
+                <div class="col-md-6">
+                    <div class="detail-label">Sample Size</div>
+                    <div class="detail-value">{{ control_plan.sample_size }}</div>
+                </div>
+
+                <div class="col-md-6">
+                    <div class="detail-label">Responsible Person</div>
+                    <div class="detail-value">{{ control_plan.responsible_person|default:"Not assigned" }}</div>
+                </div>
+
+                <div class="col-md-6">
+                    <div class="detail-label">Status</div>
+                    <div class="detail-value">
+                        {% if control_plan.status == 'Active' %}
+                            <span class="badge bg-success">Active</span>
+                        {% else %}
+                            <span class="badge bg-secondary">Inactive</span>
+                        {% endif %}
+                    </div>
+                </div>
+
+            </div>
+
+        </div>
+
+    </div>
+
+    <!-- Control Methods -->
+    <div class="content-card mb-4">
+
+        <div class="content-card-header">
+            <h5 class="mb-0">Control Methods</h5>
+        </div>
+
+        <div class="p-4">
+
+            <div class="mb-4">
+                <div class="detail-label">Measurement Method</div>
+                <div class="detail-value">{{ control_plan.measurement_method }}</div>
+            </div>
+
+            <div>
+                <div class="detail-label">Control Method</div>
+                <div class="detail-value">{{ control_plan.control_method }}</div>
+            </div>
+
+        </div>
+
+    </div>
+
+    <!-- Reaction Plan -->
+    <div class="content-card mb-4">
+
+        <div class="content-card-header">
+            <h5 class="mb-0">Reaction Plan</h5>
+        </div>
+
+        <div class="p-4">
+            <p class="mb-0">{{ control_plan.reaction_plan }}</p>
+        </div>
+
+    </div>
+
+    <!-- SPC Configuration -->
+    <div class="content-card">
+
+        <div class="content-card-header">
+            <h5 class="mb-0">SPC Configuration</h5>
+        </div>
+
+        <div class="p-4">
+
+            <div class="row g-4">
+
+                <div class="col-md-6">
+                    <div class="detail-label">Chart Type</div>
+                    <div class="detail-value">{{ control_plan.get_chart_type_display }}</div>
+                </div>
+
+                <div class="col-md-6">
+                    <div class="detail-label">Unit</div>
+                    <div class="detail-value">{{ control_plan.unit|default:"Not specified" }}</div>
+                </div>
+
+                <div class="col-md-4">
+                    <div class="detail-label">Target Value</div>
+                    <div class="detail-value">{{ control_plan.target_value|default:"Not specified" }}</div>
+                </div>
+
+                <div class="col-md-4">
+                    <div class="detail-label">Lower Specification Limit</div>
+                    <div class="detail-value">{{ control_plan.lower_spec_limit|default:"Not specified" }}</div>
+                </div>
+
+                <div class="col-md-4">
+                    <div class="detail-label">Upper Specification Limit</div>
+                    <div class="detail-value">{{ control_plan.upper_spec_limit|default:"Not specified" }}</div>
+                </div>
+
+            </div>
+
+        </div>
+
+    </div>
+
+    <!-- This section will only appear for P Chart control plans -->
+    {% if control_plan.chart_type == 'P' %}
+        <div class="content-card mt-4">
+
+            <div class="content-card-header">
+                <h5 class="mb-0">
+                    <i class="bi bi-bar-chart-line me-2"></i>
+                    P Chart Statistics
+                </h5>
+            </div>
+
+            <div class="p-3">
+                <div class="row g-3">
+
+                    <div class="col-md-4">
+                        <div class="detail-label">
+                            Total Units Inspected
+                        </div>
+                        <div class="detail-value">
+                            {{ total_sample_size }}
+                        </div>
+                    </div>
+
+                    <div class="col-md-4">
+                        <div class="detail-label">
+                            Total Defective Units
+                        </div>
+                        <div class="detail-value">
+                            {{ total_defect_count }}
+                        </div>
+                    </div>
+
+                    <div class="col-md-4">
+                        <div class="detail-label">
+                            Overall Defective Proportion
+                        </div>
+                        <div class="detail-value">
+                            {{ overall_defective_proportion|floatformat:4 }}
+                        </div>
+                    </div>
+
+                    <div class="col-md-4">
+                        <div class="detail-label">
+                            Centre Line (P-bar)
+                        </div>
+                        <div class="detail-value">
+                            {{ overall_defective_proportion|floatformat:4 }}
+                        </div>
+                    </div>
+
+                </div>
+            </div>
+
+        </div>
+    {% endif %}
+
+    {% if control_plan.chart_type == 'P' %}
+        <div class="content-card mt-4">
+
+            <div class="content-card-header">
+                <h5 class="mb-0">
+                    <i class="bi bi-graph-up me-2"></i>
+                    P Chart
+                </h5>
+            </div>
+
+            <div class="p-3">
+
+                <div style="position: relative; height: 400px;">
+                    <canvas id="pChartCanvas"></canvas>
+                </div>
+
+            </div>
+
+        </div>
+
+        {{ p_chart_data|json_script:"p-chart-data" }}
+    {% endif %}
+
+
+    <!-- Measurement Summary -->
+    <div class="row g-3 mt-2 mb-4">
+
+        <div class="col-12 col-sm-6 col-xl">
+            <div class="kpi-card">
+
+                <div class="detail-label">Total Measurements</div>
+
+                <div class="detail-value">
+                    {{ total_measurements }}
+                </div>
+
+            </div>
+        </div>
+
+        <div class="col-12 col-sm-6 col-xl">
+            <div class="kpi-card">
+
+                <div class="detail-label">Latest Measurement</div>
+
+                <div class="detail-value">
+
+                    {% if latest_measurement and latest_measurement.measured_value != None %}
+                        {{ latest_measurement.measured_value|floatformat:2 }}
+                        {{ control_plan.unit }}
+                    {% else %}
+                        —
+                    {% endif %}
+
+                </div>
+
+            </div>
+        </div>
+
+        <div class="col-12 col-sm-6 col-xl">
+            <div class="kpi-card">
+
+                <div class="detail-label">Latest Inspection</div>
+
+                <div class="detail-value" style="font-size: 1.1rem;">
+
+                    {% if latest_inspection %}
+                        {{ latest_inspection|date:"M d, Y" }}
+                    {% else %}
+                        —
+                    {% endif %}
+
+                </div>
+
+            </div>
+        </div>
+
+        {% if control_plan.chart_type == 'P' %}
+        <div class="col-12 col-sm-6 col-xl">
+            <div class="kpi-card">
+
+                <div class="detail-label">Overall Defective Rate</div>
+
+                <div class="detail-value" style="font-size: 1.1rem;">
+                    {{ overall_defective_percentage|floatformat:2 }}%
+                </div>
+
+            </div>
+        </div>
+        {% endif %}
+
+        {% if control_plan.chart_type == 'P' %}
+        <div class="col-12 col-sm-6 col-xl">
+            <div class="kpi-card">
+
+                <div class="detail-label">
+                    Out-of-Control Measurements
+                </div>
+
+                <div class="detail-value" style="font-size: 1.1rem;">
+                    {{ out_of_control_measurements }}
+                    <span class="text-muted" style="font-size: 0.85rem;">
+                        ({{ out_of_control_percentage|floatformat:2 }}%)
+                    </span>
+                </div>
+
+            </div>
+        </div>
+        {% endif %}
+
+    </div>
+
+
+    <!-- Measurement History -->
+    <div class="content-card mt-4">
+
+        <div class="content-card-header d-flex justify-content-between align-items-center">
+
+            <h5 class="mb-0">Measurement History</h5>
+
+            <span class="badge bg-primary">
+                {{ total_measurements }}
+            </span>
+
+        </div>
+
+        <div class="table-responsive">
+
+            <table class="table table-hover align-middle mb-0">
+
+                <thead>
+                    <tr>
+                        <th>Date Recorded</th>
+                        <th>Measured Value</th>
+                        <th>Sample Size</th>
+                        <th>Defect Count</th>
+                        <th>Defective %</th>
+                        <th>Defective Proportion</th>
+                        <th>Control Status</th>
+                        <th>UCL</th>
+                        <th>LCL</th>
+                        <th>Recorded By</th>
+                        <th>Notes</th>
+                        <th class="text-end">Actions</th>
+                    </tr>
+                </thead>
+
+                <tbody>
+
+                    {% for measurement in measurements %}
+
+                        <tr>
+
+                            <td>
+                                {{ measurement.recorded_at|date:"M d, Y H:i" }}
+                            </td>
+
+                            <td class="fw-semibold">
+                                {% if measurement.measured_value != None %}
+                                    {{ measurement.measured_value|floatformat:2 }}
+                                    {{ control_plan.unit }}
+                                {% else %}
+                                    —
+                                {% endif %}
+                            </td>
+
+                            <td>
+                                {{ measurement.sample_size }}
+                            </td>
+
+                            <td>
+                                {{ measurement.defect_count }}
+                            </td>
+
+                            <td>
+                                {% if control_plan.chart_type == 'P' %}
+                                    {{ measurement.defective_percentage|floatformat:2 }}%
+                                {% else %}
+                                    —
+                                {% endif %}
+                            </td>
+
+                            <td>
+                                {% if control_plan.chart_type == 'P' %}
+                                    {{ measurement.defective_proportion|floatformat:4 }}
+                                {% else %}
+                                    —
+                                {% endif %}
+                            </td>
+
+                            <td>
+                                {% if control_plan.chart_type == 'P' %}
+                                    {% if measurement.p_chart_status == 'In Control' %}
+                                        <span class="badge bg-success">In Control</span>
+                                    {% elif measurement.p_chart_status == 'Above UCL' %}
+                                        <span class="badge bg-danger">Above UCL</span>
+                                    {% elif measurement.p_chart_status == 'Below LCL' %}
+                                        <span class="badge bg-danger">Below LCL</span>
+                                    {% endif %}
+                                {% else %}
+                                    —
+                                {% endif %}
+                            </td>
+
+                            <td>
+                                {% if control_plan.chart_type == 'P' %}
+                                    {{ measurement.p_chart_ucl|floatformat:4 }}
+                                {% else %}
+                                    —
+                                {% endif %}
+                            </td>
+
+                            <td>
+                                {% if control_plan.chart_type == 'P' %}
+                                    {{ measurement.p_chart_lcl|floatformat:4 }}
+                                {% else %}
+                                    —
+                                {% endif %}
+                            </td>
+
+                            <td>
+                                {{ measurement.recorded_by|default:"Not specified" }}
+                            </td>
+
+                            <td>
+                                {{ measurement.notes|default:"—"|truncatechars:60 }}
+                            </td>
+
+                            <td class="text-end">
+
+                                <a href="{% url 'control:measurement_edit' project.id control_plan.id measurement.id %}"
+                                class="btn btn-sm btn-outline-primary">
+
+                                    <i class="bi bi-pencil"></i>
+                                    Edit
+
+                                </a>
+
+                                <a href="{% url 'control:measurement_delete' project.id control_plan.id measurement.id %}"
+                                class="btn btn-sm btn-outline-danger">
+
+                                    <i class="bi bi-trash"></i>
+                                    Delete
+
+                                </a>
+
+                            </td>
+
+                        </tr>
+
+                    {% empty %}
+
+                        <tr>
+                            <td colspan="12" class="text-center py-5">
+
+                                <i class="bi bi-clipboard-data fs-1 text-muted"></i>
+
+                                <p class="text-muted mt-3 mb-0">
+                                    No measurements have been recorded yet.
+                                </p>
+
+                            </td>
+                        </tr>
+
+                    {% endfor %}
+
+                </tbody>
+
+            </table>
+
+        </div>
+
+    </div>
+
+
+</div>
+
+{% if control_plan.chart_type == 'P' %}
+
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+    <script>
+
+        const pChartData = JSON.parse(
+            document.getElementById('p-chart-data').textContent
+        );
+
+        new Chart(
+            document.getElementById('pChartCanvas'),
+            {
+                type: 'line',
+
+                data: {
+                    labels: pChartData.map(item => item.label),
+
+                    datasets: [
+
+                        {
+                            label: 'Defective Proportion',
+                            data: pChartData.map(item => item.proportion),
+
+                            borderColor: '#0d6efd',
+
+                            backgroundColor: pChartData.map(item =>
+                                item.proportion > item.ucl ||
+                                item.proportion < item.lcl
+                                    ? '#dc3545'
+                                    : '#0d6efd'
+                            ),
+
+                            pointBackgroundColor: pChartData.map(item =>
+                                item.proportion > item.ucl ||
+                                item.proportion < item.lcl
+                                    ? '#dc3545'
+                                    : '#0d6efd'
+                            ),
+
+                            pointBorderColor: pChartData.map(item =>
+                                item.proportion > item.ucl ||
+                                item.proportion < item.lcl
+                                    ? '#dc3545'
+                                    : '#0d6efd'
+                            ),
+
+                            borderWidth: 2,
+                            pointRadius: 7,
+                            pointHoverRadius: 9,
+                            tension: 0
+                        },
+
+                        {
+                            label: 'Centre Line (P-bar)',
+                            data: pChartData.map(item => item.cl),
+
+                            borderColor: '#198754',
+                            borderDash: [6, 4],
+                            borderWidth: 2,
+
+                            pointRadius: 0
+                        },
+
+                        {
+                            label: 'Upper Control Limit (UCL)',
+                            data: pChartData.map(item => item.ucl),
+
+                            borderColor: '#dc3545',
+                            borderDash: [6, 4],
+                            borderWidth: 2,
+
+                            pointRadius: 0
+                        },
+
+                        {
+                            label: 'Lower Control Limit (LCL)',
+                            data: pChartData.map(item => item.lcl),
+
+                            borderColor: '#dc3545',
+                            borderDash: [6, 4],
+                            borderWidth: 2,
+
+                            pointRadius: 0
+                        }
+
+                    ]
+                },
+
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+
+                    interaction: {
+                        intersect: false,
+                        mode: 'index'
+                    },
+
+                    plugins: {
+                        legend: {
+                            position: 'bottom'
+                        }
+                    },
+
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            max: 1,
+
+                            title: {
+                                display: true,
+                                text: 'Defective Proportion'
+                            },
+
+                            ticks: {
+                                callback: function(value) {
+                                    return (value * 100).toFixed(0) + '%';
+                                }
+                            }
+                        },
+
+                        x: {
+                            title: {
+                                display: true,
+                                text: 'Measurement Date'
+                            }
+                        }
+                    }
+                }
+            }
+        );
+
+    </script>
+
+{% endif %}
+
+{% endblock %}
