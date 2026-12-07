@@ -203,6 +203,164 @@ class ProcessMeasurement(models.Model):
 
         return 'In Control'
 
+
+    @property
+    def moving_range(self):
+
+        measurements = list(
+            self.control_plan.measurements.order_by('recorded_at', 'id')
+        )
+
+        if len(measurements) < 2:
+            return None
+
+        for index, measurement in enumerate(measurements):
+
+            if measurement.id == self.id:
+
+                if index == 0:
+                    return None
+
+                previous_measurement = measurements[index - 1]
+
+                if (
+                    measurement.measured_value is None
+                    or previous_measurement.measured_value is None
+                ):
+                    return None
+
+                return abs(
+                    float(measurement.measured_value)
+                    - float(previous_measurement.measured_value)
+                )
+
+        return None
+
+    @property
+    def imr_center_line(self):
+
+        measurements = self.control_plan.measurements.all()
+
+        values = [
+            float(measurement.measured_value)
+            for measurement in measurements
+            if measurement.measured_value is not None
+        ]
+
+        if not values:
+            return None
+
+        return sum(values) / len(values)
+
+    @property
+    def imr_average_moving_range(self):
+
+        measurements = list(
+            self.control_plan.measurements.order_by('recorded_at', 'id')
+        )
+
+        moving_ranges = []
+
+        for index in range(1, len(measurements)):
+
+            previous_value = measurements[index - 1].measured_value
+            current_value = measurements[index].measured_value
+
+            if previous_value is None or current_value is None:
+                continue
+
+            moving_ranges.append(
+                abs(float(current_value) - float(previous_value))
+            )
+
+        if not moving_ranges:
+            return None
+
+        return sum(moving_ranges) / len(moving_ranges)
+
+    @property
+    def imr_ucl(self):
+
+        average_moving_range = self.imr_average_moving_range
+
+        if average_moving_range is None:
+            return None
+
+        return self.imr_center_line + (
+            2.66 * average_moving_range
+        )
+
+    @property
+    def imr_lcl(self):
+
+        average_moving_range = self.imr_average_moving_range
+
+        if average_moving_range is None:
+            return None
+
+        return self.imr_center_line - (
+            2.66 * average_moving_range
+        )
+
+    @property
+    def mr_center_line(self):
+
+        return self.imr_average_moving_range
+
+    @property
+    def mr_ucl(self):
+
+        average_moving_range = self.imr_average_moving_range
+
+        if average_moving_range is None:
+            return None
+
+        return 3.267 * average_moving_range
+
+    @property
+    def mr_lcl(self):
+
+        if self.imr_average_moving_range is None:
+            return None
+
+        return 0
+
+    @property
+    def imr_status(self):
+
+        if self.measured_value is None:
+            return 'Insufficient Data'
+
+        if self.imr_ucl is None or self.imr_lcl is None:
+            return 'Insufficient Data'
+
+        value = float(self.measured_value)
+
+        if value > self.imr_ucl:
+            return 'Above UCL'
+
+        if value < self.imr_lcl:
+            return 'Below LCL'
+
+        return 'In Control'
+
+    @property
+    def mr_status(self):
+
+        moving_range = self.moving_range
+
+        if moving_range is None or self.mr_ucl is None:
+            return 'Insufficient Data'
+
+        if moving_range > self.mr_ucl:
+            return 'Above UCL'
+
+        if moving_range < self.mr_lcl:
+            return 'Below LCL'
+
+        return 'In Control'
+
+
     class Meta:
         ordering = ['recorded_at']
 

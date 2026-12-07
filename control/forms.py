@@ -130,11 +130,13 @@ class ProcessMeasurementForm(forms.ModelForm):
 
         super().__init__(*args, **kwargs)
 
+
     def clean(self):
 
         cleaned_data = super().clean()
 
         sample_size = cleaned_data.get('sample_size')
+        measured_value = cleaned_data.get('measured_value')
 
         if sample_size is not None and sample_size < 1:
             self.add_error(
@@ -142,6 +144,18 @@ class ProcessMeasurementForm(forms.ModelForm):
                 'Sample size must be at least 1.'
             )
 
+        # I-MR Chart validation
+        if (
+            self.control_plan
+            and self.control_plan.chart_type == 'I-MR'
+            and measured_value is None
+        ):
+            self.add_error(
+                'measured_value',
+                'A measurement value is required for an I-MR Chart.'
+            )
+
+        # P Chart validation
         defect_count = cleaned_data.get('defect_count')
 
         if (
@@ -157,3 +171,4 @@ class ProcessMeasurementForm(forms.ModelForm):
             )
 
         return cleaned_data
+

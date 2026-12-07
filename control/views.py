@@ -96,13 +96,33 @@ def control_plan_detail(request, project_id, plan_id):
     total_measurements = measurements.count()
 
     latest_measurement = measurements.last()
-
+    
     out_of_control_measurements = sum(
         1
         for measurement in measurements
         if (
-            control_plan.chart_type == 'P'
-            and measurement.p_chart_status != 'In Control'
+            (
+                control_plan.chart_type == 'P'
+                and measurement.p_chart_status in [
+                    'Above UCL',
+                    'Below LCL',
+                ]
+            )
+            or
+            (
+                control_plan.chart_type == 'I-MR'
+                and (
+                    measurement.imr_status in [
+                        'Above UCL',
+                        'Below LCL',
+                    ]
+                    or
+                    measurement.mr_status in [
+                        'Above UCL',
+                        'Below LCL',
+                    ]
+                )
+            )
         )
     )
 
@@ -111,6 +131,30 @@ def control_plan_detail(request, project_id, plan_id):
         if total_measurements > 0
         else 0
     )
+
+    in_control_measurements = sum(
+        1
+        for measurement in measurements
+        if (
+            (
+                control_plan.chart_type == 'P'
+                and measurement.p_chart_status == 'In Control'
+            )
+            or
+            (
+                control_plan.chart_type == 'I-MR'
+                and measurement.imr_status == 'In Control'
+                and measurement.mr_status == 'In Control'
+            )
+        )
+    )
+
+    insufficient_data_measurements = (
+        total_measurements
+        - out_of_control_measurements
+        - in_control_measurements
+    )
+
 
     total_sample_size = sum(
         measurement.sample_size
@@ -146,6 +190,37 @@ def control_plan_detail(request, project_id, plan_id):
                 'cl': overall_defective_proportion,
             })
 
+    imr_chart_data = []
+
+    if control_plan.chart_type == 'I-MR':
+
+        for measurement in measurements:
+
+            imr_chart_data.append({
+                'label': measurement.recorded_at.strftime(
+                    '%b %d, %Y %H:%M'
+                ),
+
+                'value': (
+                    float(measurement.measured_value)
+                    if measurement.measured_value is not None
+                    else None
+                ),
+
+                'moving_range': measurement.moving_range,
+
+                'imr_ucl': measurement.imr_ucl,
+                'imr_lcl': measurement.imr_lcl,
+                'imr_cl': measurement.imr_center_line,
+
+                'mr_ucl': measurement.mr_ucl,
+                'mr_lcl': measurement.mr_lcl,
+                'mr_cl': measurement.mr_center_line,
+
+                'imr_status': measurement.imr_status,
+                'mr_status': measurement.mr_status,
+            })
+
     context = {
         'project': project,
         'control_plan': control_plan,
@@ -159,8 +234,12 @@ def control_plan_detail(request, project_id, plan_id):
         'overall_defective_percentage': overall_defective_percentage,
         'out_of_control_measurements': out_of_control_measurements,
         'out_of_control_percentage': out_of_control_percentage,
+        'in_control_measurements': in_control_measurements,
+        'insufficient_data_measurements': insufficient_data_measurements,
         'p_chart_data': p_chart_data,
+        'imr_chart_data': imr_chart_data,
     }
+
 
     return render(
         request,

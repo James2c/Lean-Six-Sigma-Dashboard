@@ -252,6 +252,7 @@
         </div>
     {% endif %}
 
+    <!-- P-Chart -->
     {% if control_plan.chart_type == 'P' %}
         <div class="content-card mt-4">
 
@@ -275,10 +276,56 @@
         {{ p_chart_data|json_script:"p-chart-data" }}
     {% endif %}
 
+    <!-- I-MR Chart -->
+    {% if control_plan.chart_type == 'I-MR' %}
 
-    <!-- Measurement Summary -->
+        <div class="content-card mt-4">
+
+            <div class="content-card-header">
+                <h5 class="mb-0">
+                    <i class="bi bi-graph-up me-2"></i>
+                    Individuals Chart (I)
+                </h5>
+            </div>
+
+            <div class="p-3">
+
+                <div style="position: relative; height: 400px;">
+                    <canvas id="imrChartCanvas"></canvas>
+                </div>
+
+            </div>
+
+        </div>
+
+        <div class="content-card mt-4">
+
+            <div class="content-card-header">
+                <h5 class="mb-0">
+                    <i class="bi bi-activity me-2"></i>
+                    Moving Range Chart (MR)
+                </h5>
+            </div>
+
+            <div class="p-3">
+
+                <div style="position: relative; height: 400px;">
+                    <canvas id="mrChartCanvas"></canvas>
+                </div>
+
+            </div>
+
+        </div>
+
+        {{ imr_chart_data|json_script:"imr-chart-data" }}
+
+    {% endif %}
+
+
+    <!-- Measurement Summary KPI -->
     <div class="row g-3 mt-2 mb-4">
 
+        <!-- Total Measurements -->
         <div class="col-12 col-sm-6 col-xl">
             <div class="kpi-card">
 
@@ -291,6 +338,7 @@
             </div>
         </div>
 
+        <!-- Latest Measurement -->
         <div class="col-12 col-sm-6 col-xl">
             <div class="kpi-card">
 
@@ -310,6 +358,7 @@
             </div>
         </div>
 
+        <!-- Latest Inspection -->
         <div class="col-12 col-sm-6 col-xl">
             <div class="kpi-card">
 
@@ -329,39 +378,90 @@
         </div>
 
         {% if control_plan.chart_type == 'P' %}
-        <div class="col-12 col-sm-6 col-xl">
-            <div class="kpi-card">
 
-                <div class="detail-label">Overall Defective Rate</div>
+            <!-- Overall Defective Rate -->
+            <div class="col-12 col-sm-6 col-xl">
+                <div class="kpi-card">
 
-                <div class="detail-value" style="font-size: 1.1rem;">
-                    {{ overall_defective_percentage|floatformat:2 }}%
+                    <div class="detail-label">Overall Defective Rate</div>
+
+                    <div class="detail-value" style="font-size: 1.1rem;">
+                        {{ overall_defective_percentage|floatformat:2 }}%
+                    </div>
+
                 </div>
-
             </div>
-        </div>
+
         {% endif %}
 
-        {% if control_plan.chart_type == 'P' %}
-        <div class="col-12 col-sm-6 col-xl">
-            <div class="kpi-card">
+        {% if control_plan.chart_type == 'I-MR' %}
 
-                <div class="detail-label">
-                    Out-of-Control Measurements
+            <!-- In-Control Measurements -->
+            <div class="col-12 col-sm-6 col-xl">
+                <div class="kpi-card">
+
+                    <div class="detail-label">In-Control Measurements</div>
+
+                    <div class="detail-value text-success">
+                        {{ in_control_measurements }}
+                    </div>
+
                 </div>
-
-                <div class="detail-value" style="font-size: 1.1rem;">
-                    {{ out_of_control_measurements }}
-                    <span class="text-muted" style="font-size: 0.85rem;">
-                        ({{ out_of_control_percentage|floatformat:2 }}%)
-                    </span>
-                </div>
-
             </div>
-        </div>
+
+            <!-- Out-of-Control Measurements -->
+            <div class="col-12 col-sm-6 col-xl">
+                <div class="kpi-card">
+
+                    <div class="detail-label">Out-of-Control Measurements</div>
+
+                    <div class="detail-value text-danger">
+                        {{ out_of_control_measurements }}
+                        <span class="text-muted" style="font-size: 0.85rem;">
+                            ({{ out_of_control_percentage|floatformat:2 }}%)
+                        </span>
+                    </div>
+
+                </div>
+            </div>
+
+            <!-- Insufficient Data -->
+            <div class="col-12 col-sm-6 col-xl">
+                <div class="kpi-card">
+
+                    <div class="detail-label">Insufficient Data</div>
+
+                    <div class="detail-value text-muted">
+                        {{ insufficient_data_measurements }}
+                    </div>
+
+                </div>
+            </div>
+
+        {% elif control_plan.chart_type == 'P' %}
+
+            <!-- Out-of-Control Measurements -->
+            <div class="col-12 col-sm-6 col-xl">
+                <div class="kpi-card">
+
+                    <div class="detail-label">
+                        Out-of-Control Measurements
+                    </div>
+
+                    <div class="detail-value" style="font-size: 1.1rem;">
+                        {{ out_of_control_measurements }}
+                        <span class="text-muted" style="font-size: 0.85rem;">
+                            ({{ out_of_control_percentage|floatformat:2 }}%)
+                        </span>
+                    </div>
+
+                </div>
+            </div>
+
         {% endif %}
 
     </div>
+
 
 
     <!-- Measurement History -->
@@ -381,23 +481,35 @@
 
             <table class="table table-hover align-middle mb-0">
 
+                
                 <thead>
                     <tr>
                         <th>Date Recorded</th>
                         <th>Measured Value</th>
                         <th>Sample Size</th>
                         <th>Defect Count</th>
-                        <th>Defective %</th>
-                        <th>Defective Proportion</th>
-                        <th>Control Status</th>
-                        <th>UCL</th>
-                        <th>LCL</th>
+
+                        {% if control_plan.chart_type == 'P' %}
+                            <th>Defective %</th>
+                            <th>Defective Proportion</th>
+                            <th>Control Status</th>
+                            <th>UCL</th>
+                            <th>LCL</th>
+                        {% elif control_plan.chart_type == 'I-MR' %}
+                            <th>Moving Range</th>
+                            <th>Individuals Status</th>
+                            <th>Moving Range Status</th>
+                            <th>I-Chart UCL</th>
+                            <th>I-Chart LCL</th>
+                        {% endif %}
+
                         <th>Recorded By</th>
                         <th>Notes</th>
                         <th class="text-end">Actions</th>
                     </tr>
                 </thead>
 
+                
                 <tbody>
 
                     {% for measurement in measurements %}
@@ -425,51 +537,79 @@
                                 {{ measurement.defect_count }}
                             </td>
 
-                            <td>
-                                {% if control_plan.chart_type == 'P' %}
+                            {% if control_plan.chart_type == 'P' %}
+
+                                <td>
                                     {{ measurement.defective_percentage|floatformat:2 }}%
-                                {% else %}
-                                    —
-                                {% endif %}
-                            </td>
+                                </td>
 
-                            <td>
-                                {% if control_plan.chart_type == 'P' %}
+                                <td>
                                     {{ measurement.defective_proportion|floatformat:4 }}
-                                {% else %}
-                                    —
-                                {% endif %}
-                            </td>
+                                </td>
 
-                            <td>
-                                {% if control_plan.chart_type == 'P' %}
+                                <td>
                                     {% if measurement.p_chart_status == 'In Control' %}
                                         <span class="badge bg-success">In Control</span>
                                     {% elif measurement.p_chart_status == 'Above UCL' %}
                                         <span class="badge bg-danger">Above UCL</span>
                                     {% elif measurement.p_chart_status == 'Below LCL' %}
                                         <span class="badge bg-danger">Below LCL</span>
+                                    {% else %}
+                                        <span class="badge bg-secondary">Insufficient Data</span>
                                     {% endif %}
-                                {% else %}
-                                    —
-                                {% endif %}
-                            </td>
+                                </td>
 
-                            <td>
-                                {% if control_plan.chart_type == 'P' %}
+                                <td>
                                     {{ measurement.p_chart_ucl|floatformat:4 }}
-                                {% else %}
-                                    —
-                                {% endif %}
-                            </td>
+                                </td>
 
-                            <td>
-                                {% if control_plan.chart_type == 'P' %}
+                                <td>
                                     {{ measurement.p_chart_lcl|floatformat:4 }}
-                                {% else %}
-                                    —
-                                {% endif %}
-                            </td>
+                                </td>
+
+                            {% elif control_plan.chart_type == 'I-MR' %}
+
+                                <td>
+                                    {% if measurement.moving_range != None %}
+                                        {{ measurement.moving_range|floatformat:4 }}
+                                    {% else %}
+                                        —
+                                    {% endif %}
+                                </td>
+
+                                <td>
+                                    {% if measurement.imr_status == 'In Control' %}
+                                        <span class="badge bg-success">In Control</span>
+                                    {% elif measurement.imr_status == 'Above UCL' %}
+                                        <span class="badge bg-danger">Above UCL</span>
+                                    {% elif measurement.imr_status == 'Below LCL' %}
+                                        <span class="badge bg-danger">Below LCL</span>
+                                    {% else %}
+                                        <span class="badge bg-secondary">Insufficient Data</span>
+                                    {% endif %}
+                                </td>
+
+                                <td>
+                                    {% if measurement.mr_status == 'In Control' %}
+                                        <span class="badge bg-success">In Control</span>
+                                    {% elif measurement.mr_status == 'Above UCL' %}
+                                        <span class="badge bg-danger">Above UCL</span>
+                                    {% elif measurement.mr_status == 'Below LCL' %}
+                                        <span class="badge bg-danger">Below LCL</span>
+                                    {% else %}
+                                        <span class="badge bg-secondary">Insufficient Data</span>
+                                    {% endif %}
+                                </td>
+
+                                <td>
+                                    {{ measurement.imr_ucl|floatformat:4 }}
+                                </td>
+
+                                <td>
+                                    {{ measurement.imr_lcl|floatformat:4 }}
+                                </td>
+
+                            {% endif %}
 
                             <td>
                                 {{ measurement.recorded_by|default:"Not specified" }}
@@ -518,6 +658,7 @@
                     {% endfor %}
 
                 </tbody>
+
 
             </table>
 
@@ -663,5 +804,208 @@
     </script>
 
 {% endif %}
+
+
+
+{% if control_plan.chart_type == 'I-MR' %}
+
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+    <script>
+
+        const imrChartData = JSON.parse(
+            document.getElementById('imr-chart-data').textContent
+        );
+
+        // Individuals Chart
+        new Chart(
+            document.getElementById('imrChartCanvas'),
+            {
+                type: 'line',
+
+                data: {
+                    labels: imrChartData.map(item => item.label),
+
+                    datasets: [
+                        {
+                            label: 'Individual Measurement',
+                            data: imrChartData.map(item => item.value),
+                            borderColor: '#0d6efd',
+                            pointBackgroundColor: imrChartData.map(item =>
+                                item.imr_status === 'Above UCL' ||
+                                item.imr_status === 'Below LCL'
+                                    ? '#dc3545'
+                                    : item.value === null
+                                        ? '#adb5bd'
+                                        : '#0d6efd'
+                            ),
+                            pointBorderColor: imrChartData.map(item =>
+                                item.imr_status === 'Above UCL' ||
+                                item.imr_status === 'Below LCL'
+                                    ? '#dc3545'
+                                    : item.value === null
+                                        ? '#adb5bd'
+                                        : '#0d6efd'
+                            ),
+                            borderWidth: 2,
+                            pointRadius: 6,
+                            pointHoverRadius: 8,
+                            tension: 0
+                        },
+                        {
+                            label: 'Centre Line',
+                            data: imrChartData.map(item => item.imr_cl),
+                            borderColor: '#198754',
+                            borderDash: [6, 4],
+                            borderWidth: 2,
+                            pointRadius: 0
+                        },
+                        {
+                            label: 'Upper Control Limit (UCL)',
+                            data: imrChartData.map(item => item.imr_ucl),
+                            borderColor: '#dc3545',
+                            borderDash: [6, 4],
+                            borderWidth: 2,
+                            pointRadius: 0
+                        },
+                        {
+                            label: 'Lower Control Limit (LCL)',
+                            data: imrChartData.map(item => item.imr_lcl),
+                            borderColor: '#dc3545',
+                            borderDash: [6, 4],
+                            borderWidth: 2,
+                            pointRadius: 0
+                        }
+                    ]
+                },
+
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    interaction: {
+                        intersect: false,
+                        mode: 'index'
+                    },
+                    plugins: {
+                        legend: {
+                            position: 'bottom'
+                        }
+                    },
+                    scales: {
+                        y: {
+                            title: {
+                                display: true,
+                                text: 'Individual Measurement'
+                            }
+                        },
+                        x: {
+                            title: {
+                                display: true,
+                                text: 'Measurement Date'
+                            }
+                        }
+                    }
+                }
+            }
+        );
+
+
+        // Moving Range Chart
+        new Chart(
+            document.getElementById('mrChartCanvas'),
+            {
+                type: 'line',
+
+                data: {
+                    labels: imrChartData.map(item => item.label),
+
+                    datasets: [
+                        {
+                            label: 'Moving Range',
+                            data: imrChartData.map(item => item.moving_range),
+                            borderColor: '#0d6efd',
+                            pointBackgroundColor: imrChartData.map(item =>
+                                item.mr_status === 'Above UCL' ||
+                                item.mr_status === 'Below LCL'
+                                    ? '#dc3545'
+                                    : item.moving_range === null
+                                        ? '#adb5bd'
+                                        : '#0d6efd'
+                            ),
+                            pointBorderColor: imrChartData.map(item =>
+                                item.mr_status === 'Above UCL' ||
+                                item.mr_status === 'Below LCL'
+                                    ? '#dc3545'
+                                    : item.moving_range === null
+                                        ? '#adb5bd'
+                                        : '#0d6efd'
+                            ),
+                            borderWidth: 2,
+                            pointRadius: 6,
+                            pointHoverRadius: 8,
+                            tension: 0
+                        },
+                        {
+                            label: 'Centre Line',
+                            data: imrChartData.map(item => item.mr_cl),
+                            borderColor: '#198754',
+                            borderDash: [6, 4],
+                            borderWidth: 2,
+                            pointRadius: 0
+                        },
+                        {
+                            label: 'Upper Control Limit (UCL)',
+                            data: imrChartData.map(item => item.mr_ucl),
+                            borderColor: '#dc3545',
+                            borderDash: [6, 4],
+                            borderWidth: 2,
+                            pointRadius: 0
+                        },
+                        {
+                            label: 'Lower Control Limit (LCL)',
+                            data: imrChartData.map(item => item.mr_lcl),
+                            borderColor: '#dc3545',
+                            borderDash: [6, 4],
+                            borderWidth: 2,
+                            pointRadius: 0
+                        }
+                    ]
+                },
+
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    interaction: {
+                        intersect: false,
+                        mode: 'index'
+                    },
+                    plugins: {
+                        legend: {
+                            position: 'bottom'
+                        }
+                    },
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            title: {
+                                display: true,
+                                text: 'Moving Range'
+                            }
+                        },
+                        x: {
+                            title: {
+                                display: true,
+                                text: 'Measurement Date'
+                            }
+                        }
+                    }
+                }
+            }
+        );
+
+    </script>
+
+{% endif %}
+
 
 {% endblock %}
