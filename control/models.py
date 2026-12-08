@@ -1,5 +1,6 @@
 from django.db import models
 from projects.models import Project
+from decimal import Decimal
 
 
 class ControlPlan(models.Model):
@@ -360,6 +361,203 @@ class ProcessMeasurement(models.Model):
 
         return 'In Control'
 
+    @property
+    def subgroup_values(self):
+
+        return [
+            reading.measured_value
+            for reading in self.subgroup_readings.all()
+        ]
+
+    @property
+    def subgroup_average(self):
+
+        values = self.subgroup_values
+
+        if not values:
+            return None
+
+        return sum(values, Decimal('0')) / Decimal(len(values))
+
+    @property
+    def subgroup_range(self):
+
+        values = self.subgroup_values
+
+        if not values:
+            return None
+
+        return max(values) - min(values)
+
+    @property
+    def subgroup_count(self):
+
+        return self.subgroup_readings.count()
+
+
+    @property
+    def xbar_center_line(self):
+
+        measurements = self.control_plan.measurements.all()
+
+        averages = [
+            measurement.subgroup_average
+            for measurement in measurements
+            if measurement.subgroup_average is not None
+        ]
+
+        if not averages:
+            return None
+
+        return sum(averages, Decimal('0')) / Decimal(len(averages))
+
+    @property
+    def r_center_line(self):
+
+        measurements = self.control_plan.measurements.all()
+
+        ranges = [
+            measurement.subgroup_range
+            for measurement in measurements
+            if measurement.subgroup_range is not None
+        ]
+
+        if not ranges:
+            return None
+
+        return sum(ranges, Decimal('0')) / Decimal(len(ranges))
+
+    @property
+    def xbar_control_constants(self):
+
+        constants = {
+            2: ('1.880', '0.000', '3.267'),
+            3: ('1.023', '0.000', '2.574'),
+            4: ('0.729', '0.000', '2.282'),
+            5: ('0.577', '0.000', '2.114'),
+            6: ('0.483', '0.000', '2.004'),
+            7: ('0.419', '0.076', '1.924'),
+            8: ('0.373', '0.136', '1.864'),
+            9: ('0.337', '0.184', '1.816'),
+            10: ('0.308', '0.223', '1.777'),
+        }
+
+        return {
+            size: tuple(Decimal(value) for value in values)
+            for size, values in constants.items()
+        }
+
+    @property
+    def xbar_ucl(self):
+
+        constants = self.xbar_control_constants
+        center_line = self.xbar_center_line
+        r_bar = self.r_center_line
+
+        if constants is None or center_line is None or r_bar is None:
+            return None
+
+        subgroup_constants = constants.get(self.control_plan.sample_size)
+
+        if subgroup_constants is None:
+            return None
+
+        a2, _, _ = subgroup_constants
+
+        return center_line + (a2 * r_bar)
+
+    @property
+    def xbar_lcl(self):
+
+        constants = self.xbar_control_constants
+        center_line = self.xbar_center_line
+        r_bar = self.r_center_line
+
+        if constants is None or center_line is None or r_bar is None:
+            return None
+
+        subgroup_constants = constants.get(self.control_plan.sample_size)
+
+        if subgroup_constants is None:
+            return None
+
+        a2, _, _ = subgroup_constants
+
+        return center_line - (a2 * r_bar)
+
+    @property
+    def r_ucl(self):
+
+        constants = self.xbar_control_constants
+        r_bar = self.r_center_line
+
+        if constants is None or r_bar is None:
+            return None
+
+        subgroup_constants = constants.get(self.control_plan.sample_size)
+
+        if subgroup_constants is None:
+            return None
+
+        _, _, d4 = subgroup_constants
+
+        return d4 * r_bar
+
+    @property
+    def r_lcl(self):
+
+        constants = self.xbar_control_constants
+        r_bar = self.r_center_line
+
+        if constants is None or r_bar is None:
+            return None
+
+        subgroup_constants = constants.get(self.control_plan.sample_size)
+
+        if subgroup_constants is None:
+            return None
+
+        _, d3, _ = subgroup_constants
+
+        return d3 * r_bar
+
+
+    @property
+    def xbar_status(self):
+
+        average = self.subgroup_average
+        ucl = self.xbar_ucl
+        lcl = self.xbar_lcl
+
+        if average is None or ucl is None or lcl is None:
+            return 'Insufficient Data'
+
+        if average > ucl:
+            return 'Above UCL'
+
+        if average < lcl:
+            return 'Below LCL'
+
+        return 'In Control'
+
+    @property
+    def r_status(self):
+
+        subgroup_range = self.subgroup_range
+        ucl = self.r_ucl
+        lcl = self.r_lcl
+
+        if subgroup_range is None or ucl is None or lcl is None:
+            return 'Insufficient Data'
+
+        if subgroup_range > ucl:
+            return 'Above UCL'
+
+        if subgroup_range < lcl:
+            return 'Below LCL'
+
+        return 'In Control'
+
 
     class Meta:
         ordering = ['recorded_at']
@@ -369,3 +567,30 @@ class ProcessMeasurement(models.Model):
             f"{self.control_plan.process_step} - "
             f"{self.recorded_at:%Y-%m-%d %H:%M}"
         )
+
+
+
+class SubgroupMeasurement(models.Model):
+
+    process_measurement = models.ForeignKey(
+        ProcessMeasurement,
+        on_delete=models.CASCADE,
+        related_name='subgroup_readings'
+    )
+
+    measured_value = models.DecimalField(
+        max_digits=12,
+        decimal_places=4
+    )
+
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ['id']
+
+    def __str__(self):
+        return (
+            f"{self.process_measurement} - "
+            f"Reading: {self.measured_value}"
+        )
+

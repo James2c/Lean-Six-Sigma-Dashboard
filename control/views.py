@@ -1,7 +1,7 @@
 from django.shortcuts import render, get_object_or_404, redirect
 from .forms import ControlPlanForm, ProcessMeasurementForm
 from projects.models import Project
-from .models import ControlPlan, ProcessMeasurement
+from .models import ControlPlan, ProcessMeasurement, SubgroupMeasurement
 
 
 def control_project_list(request):
@@ -221,6 +221,77 @@ def control_plan_detail(request, project_id, plan_id):
                 'mr_status': measurement.mr_status,
             })
 
+    xbar_chart_data = []
+    r_chart_data = []
+
+    if control_plan.chart_type == 'X-bar-R':
+
+        for measurement in measurements:
+
+            xbar_chart_data.append({
+                'label': measurement.recorded_at.strftime(
+                    '%b %d, %Y %H:%M'
+                ),
+
+                'value': (
+                    float(measurement.subgroup_average)
+                    if measurement.subgroup_average is not None
+                    else None
+                ),
+
+                'ucl': (
+                    float(measurement.xbar_ucl)
+                    if measurement.xbar_ucl is not None
+                    else None
+                ),
+
+                'lcl': (
+                    float(measurement.xbar_lcl)
+                    if measurement.xbar_lcl is not None
+                    else None
+                ),
+
+                'cl': (
+                    float(measurement.xbar_center_line)
+                    if measurement.xbar_center_line is not None
+                    else None
+                ),
+
+                'status': measurement.xbar_status,
+            })
+
+            r_chart_data.append({
+                'label': measurement.recorded_at.strftime(
+                    '%b %d, %Y %H:%M'
+                ),
+
+                'value': (
+                    float(measurement.subgroup_range)
+                    if measurement.subgroup_range is not None
+                    else None
+                ),
+
+                'ucl': (
+                    float(measurement.r_ucl)
+                    if measurement.r_ucl is not None
+                    else None
+                ),
+
+                'lcl': (
+                    float(measurement.r_lcl)
+                    if measurement.r_lcl is not None
+                    else None
+                ),
+
+                'cl': (
+                    float(measurement.r_center_line)
+                    if measurement.r_center_line is not None
+                    else None
+                ),
+
+                'status': measurement.r_status,
+            })
+
     context = {
         'project': project,
         'control_plan': control_plan,
@@ -238,6 +309,8 @@ def control_plan_detail(request, project_id, plan_id):
         'insufficient_data_measurements': insufficient_data_measurements,
         'p_chart_data': p_chart_data,
         'imr_chart_data': imr_chart_data,
+        'xbar_chart_data': xbar_chart_data,
+        'r_chart_data': r_chart_data,
     }
 
 
@@ -340,6 +413,21 @@ def measurement_create(request, project_id, plan_id):
             measurement.control_plan = control_plan
             measurement.save()
 
+            if control_plan.chart_type == 'X-bar-R':
+
+                readings = form.cleaned_data.get(
+                    'parsed_subgroup_readings',
+                    []
+                )
+
+                SubgroupMeasurement.objects.bulk_create([
+                    SubgroupMeasurement(
+                        process_measurement=measurement,
+                        measured_value=reading
+                    )
+                    for reading in readings
+                ])
+
             return redirect(
                 'control:control_plan_detail',
                 project_id=project.id,
@@ -388,7 +476,24 @@ def measurement_edit(request, project_id, plan_id, measurement_id):
         )
 
         if form.is_valid():
-            form.save()
+            measurement = form.save()
+
+            if control_plan.chart_type == 'X-bar-R':
+
+                measurement.subgroup_readings.all().delete()
+
+                readings = form.cleaned_data.get(
+                    'parsed_subgroup_readings',
+                    []
+                )
+
+                SubgroupMeasurement.objects.bulk_create([
+                    SubgroupMeasurement(
+                        process_measurement=measurement,
+                        measured_value=reading
+                    )
+                    for reading in readings
+                ])
 
             return redirect(
                 'control:control_plan_detail',

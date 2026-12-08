@@ -321,6 +321,75 @@
 
     {% endif %}
 
+    <!-- X-bar & R Charts -->
+    {% if control_plan.chart_type == 'X-bar-R' %}
+
+    {% if xbar_chart_data|length < 25 %}
+        <div class="alert alert-warning mt-4" role="alert">
+            <h6 class="alert-heading">
+                <i class="bi bi-exclamation-triangle me-2"></i>
+                Provisional Control Limits
+            </h6>
+
+            <p class="mb-2">
+                These control limits are preliminary because fewer than
+                25 subgroups have been collected.
+            </p>
+
+            <p class="mb-0">
+                Current subgroups:
+                <strong>{{ xbar_chart_data|length }} / 25</strong>.
+                Continue collecting measurements before using these limits
+                for definitive process-control decisions.
+            </p>
+        </div>
+    {% endif %}
+
+        <!-- X-bar Chart -->
+        <div class="content-card mt-4">
+
+            <div class="content-card-header">
+                <h5 class="mb-0">
+                    <i class="bi bi-graph-up me-2"></i>
+                    X-bar Chart (Subgroup Averages)
+                </h5>
+            </div>
+
+            <div class="p-3">
+
+                <div style="position: relative; height: 400px;">
+                    <canvas id="xbarChartCanvas"></canvas>
+                </div>
+
+            </div>
+
+        </div>
+
+        <!-- R Chart -->
+        <div class="content-card mt-4">
+
+            <div class="content-card-header">
+                <h5 class="mb-0">
+                    <i class="bi bi-activity me-2"></i>
+                    R Chart (Subgroup Ranges)
+                </h5>
+            </div>
+
+            <div class="p-3">
+
+                <div style="position: relative; height: 400px;">
+                    <canvas id="rChartCanvas"></canvas>
+                </div>
+
+            </div>
+
+        </div>
+
+        {{ xbar_chart_data|json_script:"xbar-chart-data" }}
+        {{ r_chart_data|json_script:"r-chart-data" }}
+
+    {% endif %}
+
 
     <!-- Measurement Summary KPI -->
     <div class="row g-3 mt-2 mb-4">
@@ -992,6 +1061,235 @@
                                 text: 'Moving Range'
                             }
                         },
+                        x: {
+                            title: {
+                                display: true,
+                                text: 'Measurement Date'
+                            }
+                        }
+                    }
+                }
+            }
+        );
+
+    </script>
+
+{% endif %}
+
+
+{% if control_plan.chart_type == 'X-bar-R' %}
+
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+    <script>
+
+        const xbarChartData = JSON.parse(
+            document.getElementById('xbar-chart-data').textContent
+        );
+
+        const rChartData = JSON.parse(
+            document.getElementById('r-chart-data').textContent
+        );
+
+
+        // X-bar Chart
+        new Chart(
+            document.getElementById('xbarChartCanvas'),
+            {
+                type: 'line',
+
+                data: {
+                    labels: xbarChartData.map(item => item.label),
+
+                    datasets: [
+                        {
+                            label: 'Subgroup Average',
+                            data: xbarChartData.map(item => item.value),
+
+                            borderColor: '#0d6efd',
+
+                            pointBackgroundColor: xbarChartData.map(item =>
+                                item.status === 'Above UCL' ||
+                                item.status === 'Below LCL'
+                                    ? '#dc3545'
+                                    : '#0d6efd'
+                            ),
+
+                            pointBorderColor: xbarChartData.map(item =>
+                                item.status === 'Above UCL' ||
+                                item.status === 'Below LCL'
+                                    ? '#dc3545'
+                                    : '#0d6efd'
+                            ),
+
+                            borderWidth: 2,
+                            pointRadius: 7,
+                            pointHoverRadius: 9,
+                            tension: 0
+                        },
+                        {
+                            label: 'Centre Line',
+                            data: xbarChartData.map(item => ({
+                                x: item.label,
+                                y: item.cl
+                            })),
+                            borderColor: '#198754',
+                            borderDash: [6, 4],
+                            borderWidth: 2,
+                            pointRadius: 4,
+                            pointStyle: 'line'
+                        },
+                        {
+                            label: 'Upper Control Limit (UCL)',
+                            data: xbarChartData.map(item => ({
+                                x: item.label,
+                                y: item.ucl
+                            })),
+                            borderColor: '#dc3545',
+                            borderDash: [6, 4],
+                            pointRadius: 4,
+                            pointStyle: 'line'
+                        },
+                        {
+                            label: 'Lower Control Limit (LCL)',
+                            data: xbarChartData.map(item => ({
+                                x: item.label,
+                                y: item.lcl
+                            })),
+                            borderColor: '#dc3545',
+                            borderDash: [6, 4],
+                            borderWidth: 2,
+                            pointRadius: 4,
+                            pointStyle: 'line'
+                        }
+                    ]
+                },
+
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+
+                    interaction: {
+                        intersect: false,
+                        mode: 'index'
+                    },
+
+                    plugins: {
+                        legend: {
+                            position: 'bottom'
+                        }
+                    },
+
+                    scales: {
+                        y: {
+                            title: {
+                                display: true,
+                                text: 'Subgroup Average ({{ control_plan.unit }})'
+                            }
+                        },
+
+                        x: {
+                            title: {
+                                display: true,
+                                text: 'Measurement Date'
+                            }
+                        }
+                    }
+                }
+            }
+        );
+
+
+        // R Chart
+        new Chart(
+            document.getElementById('rChartCanvas'),
+            {
+                type: 'line',
+
+                data: {
+                    labels: rChartData.map(item => item.label),
+
+                    datasets: [
+                        {
+                            label: 'Subgroup Range',
+                            data: rChartData.map(item => item.value),
+
+                            borderColor: '#0d6efd',
+
+                            pointBackgroundColor: rChartData.map(item =>
+                                item.status === 'Above UCL' ||
+                                item.status === 'Below LCL'
+                                    ? '#dc3545'
+                                    : '#0d6efd'
+                            ),
+
+                            pointBorderColor: rChartData.map(item =>
+                                item.status === 'Above UCL' ||
+                                item.status === 'Below LCL'
+                                    ? '#dc3545'
+                                    : '#0d6efd'
+                            ),
+
+                            borderWidth: 2,
+                            pointRadius: 7,
+                            pointHoverRadius: 9,
+                            tension: 0
+                        },
+                        {
+                            label: 'Centre Line',
+                            data: rChartData.map(item => item.cl),
+                            borderColor: '#198754',
+                            borderDash: [6, 4],
+                            borderWidth: 2,
+                            pointRadius: 4,
+                            pointStyle: 'line'
+                        },
+                        {
+                            label: 'Upper Control Limit (UCL)',
+                            data: rChartData.map(item => item.ucl),
+                            borderColor: '#dc3545',
+                            borderDash: [6, 4],
+                            borderWidth: 2,
+                            pointRadius: 4,
+                            pointStyle: 'line'
+                        },
+                        {
+                            label: 'Lower Control Limit (LCL)',
+                            data: rChartData.map(item => item.lcl),
+                            borderColor: '#dc3545',
+                            borderDash: [6, 4],
+                            borderWidth: 2,
+                            pointRadius: 4,
+                            pointStyle: 'line'
+                        }
+                    ]
+                },
+
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+
+                    interaction: {
+                        intersect: false,
+                        mode: 'index'
+                    },
+
+                    plugins: {
+                        legend: {
+                            position: 'bottom'
+                        }
+                    },
+
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+
+                            title: {
+                                display: true,
+                                text: 'Subgroup Range ({{ control_plan.unit }})'
+                            }
+                        },
+
                         x: {
                             title: {
                                 display: true,

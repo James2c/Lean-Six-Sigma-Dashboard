@@ -1,5 +1,6 @@
+from decimal import Decimal
 from django import forms
-from .models import ControlPlan, ProcessMeasurement
+from .models import ControlPlan, ProcessMeasurement, SubgroupMeasurement
 
 
 class ControlPlanForm(forms.ModelForm):
@@ -76,6 +77,18 @@ class ControlPlanForm(forms.ModelForm):
 
 class ProcessMeasurementForm(forms.ModelForm):
 
+    subgroup_readings = forms.CharField(
+        required=False,
+        widget=forms.Textarea(
+            attrs={
+                'class': 'form-control',
+                'rows': 3,
+                'placeholder': 'Example: 10.1, 10.3, 10.2, 10.4, 10.0',
+            }
+        ),
+        help_text='Enter individual readings separated by commas.'
+    )
+
     class Meta:
         model = ProcessMeasurement
 
@@ -130,6 +143,13 @@ class ProcessMeasurementForm(forms.ModelForm):
 
         super().__init__(*args, **kwargs)
 
+        if self.instance and self.instance.pk:
+
+            self.fields['subgroup_readings'].initial = ', '.join(
+                str(reading.measured_value)
+                for reading in self.instance.subgroup_readings.all()
+            )
+
 
     def clean(self):
 
@@ -170,5 +190,60 @@ class ProcessMeasurementForm(forms.ModelForm):
                 'Defect count cannot exceed the sample size for a P Chart.'
             )
 
-        return cleaned_data
+        # X-bar & R Chart validation
+        if (
+            self.control_plan
+            and self.control_plan.chart_type == 'X-bar-R'
+        ):
 
+            raw_readings = cleaned_data.get('subgroup_readings', '')
+
+            if not raw_readings.strip():
+
+                self.add_error(
+                    'subgroup_readings',
+                    'Individual readings are required for an X-bar & R Chart.'
+                )
+
+            else:
+
+                try:
+
+                    readings = [
+                        Decimal(value.strip())
+                        for value in raw_readings.split(',')
+                        if value.strip()
+                    ]
+
+                    if not all(value.is_finite() for value in readings):
+
+                        self.add_error(
+                            'subgroup_readings',
+                            'All readings must be valid finite numbers.'
+                        )
+
+                        return cleaned_data
+
+                    if len(readings) < 2:
+                        self.add_error(
+                            'subgroup_readings',
+                            'At least two individual readings are required.'
+                        )
+
+                    elif len(readings) != self.control_plan.sample_size:
+                        self.add_error(
+                            'subgroup_readings',
+                            f'Exactly {self.control_plan.sample_size} readings are required.'
+                        )
+
+                    else:
+                        cleaned_data['parsed_subgroup_readings'] = readings
+
+                except ValueError:
+
+                    self.add_error(
+                        'subgroup_readings',
+                        'Please enter valid numeric readings separated by commas.'
+                    )
+
+        return cleaned_data
